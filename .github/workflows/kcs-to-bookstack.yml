@@ -1,0 +1,48 @@
+name: KCS – статья в BookStack
+
+on:
+  issues:
+    types: [opened, edited, closed, reopened, labeled, unlabeled]
+
+# события одной задачи обрабатываются по очереди, чтобы не создать две страницы
+concurrency:
+  group: kcs-issue-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    # только задачи по шаблону KCS
+    if: contains(github.event.issue.labels.*.name, 'kcs')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: kb-sync/package-lock.json
+
+      - name: Установить зависимости (marked)
+        working-directory: kb-sync
+        run: npm ci --no-audit --no-fund
+
+      - name: Проверить разбор шаблона
+        working-directory: kb-sync
+        run: npm test
+
+      - name: Создать или обновить статью
+        working-directory: kb-sync
+        env:
+          BOOKSTACK_URL: ${{ secrets.BOOKSTACK_URL }}
+          BOOKSTACK_API_ID: ${{ secrets.BOOKSTACK_API_ID }}
+          BOOKSTACK_API_SECRET: ${{ secrets.BOOKSTACK_API_SECRET }}
+          BOOKSTACK_BOOK_ID: ${{ secrets.BOOKSTACK_BOOK_ID }}
+          GITHUB_EVENT_ACTION: ${{ github.event.action }}
+        # заголовок и текст задачи читаются из GITHUB_EVENT_PATH, а не подставляются в скрипт:
+        # так текст задачи не может выполниться как команда оболочки
+        run: node sync.mjs

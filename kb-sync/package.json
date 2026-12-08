@@ -1,0 +1,16 @@
+{
+  "name": "aef-kcs-sync",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Задачи GitHub по шаблону KCS – статьи BookStack",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/sync.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "marked": "^18.4.0"
+  }
+}
