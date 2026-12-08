@@ -46,6 +46,7 @@ test("статус KCS по состоянию задачи", () => {
   assert.equal(m.kcsState({ state: "open" }).tag, "Черновик");
   assert.equal(m.kcsState({ state: "closed", state_reason: "completed" }).tag, "Проверено");
   assert.equal(m.kcsState({ state: "closed", state_reason: "not_planned" }).tag, "Архив");
+  assert.equal(m.kcsState({ state: "closed", state_reason: "duplicate" }).tag, "Архив");
 });
 
 test("книга по метке", () => {

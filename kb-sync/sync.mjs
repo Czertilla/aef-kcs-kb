@@ -1,6 +1,6 @@
 // Синхронизация задачи GitHub (шаблон KCS) со страницей BookStack.
 // opened / reopened / edited / labeled – создать или обновить страницу (статус «Черновик»);
-// closed как выполненная – статус «Проверено», closed как не запланированная – «Архив».
+// closed как выполненная – «Проверено», как не запланированная или дубликат – «Архив».
 // Страница находится по тегу github_issue = номер задачи, поэтому повторные события не создают дублей.
 import { readFileSync, appendFileSync } from "node:fs";
 import { marked } from "marked";
@@ -22,9 +22,9 @@ const action = process.env.GITHUB_EVENT_ACTION || event.action;
 // ---------------------------------------------------------------- статус KCS по состоянию задачи
 export function kcsState(iss) {
   if (iss.state === "closed") {
-    return iss.state_reason === "not_planned"
-      ? { tag: "Архив", note: "Задача закрыта как не запланированная: статья в архиве." }
-      : { tag: "Проверено", note: "Задача закрыта: решение проверено и статья подтверждена (KCS: Validated)." };
+    if (iss.state_reason === "not_planned") return { tag: "Архив", note: "Задача закрыта как не запланированная: статья в архиве." };
+    if (iss.state_reason === "duplicate") return { tag: "Архив", note: "Задача закрыта как дубликат: статья в архиве, действует основная статья." };
+    return { tag: "Проверено", note: "Задача закрыта: решение проверено и статья подтверждена (KCS: Validated)." };
   }
   return { tag: "Черновик", note: "Задача открыта: решение ещё проверяется (KCS: Work in Progress)." };
 }
